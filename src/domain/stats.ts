@@ -62,8 +62,8 @@ const criteria: Record<RankingKey, (st: PlayerStats) => number> = {
   dealerEarnings: (st) => st.dealerEarnings,
 }
 
-/** Ordenado do melhor para o pior no critério; omite quem tem 0. */
+/** Ordenado do melhor para o pior no critério; omite quem não tem valor positivo no critério. */
 export function ranking(stats: PlayerStats[], key: RankingKey): PlayerStats[] {
   const score = criteria[key]
-  return stats.filter((st) => score(st) !== 0).sort((a, b) => score(b) - score(a))
+  return stats.filter((st) => score(st) > 0).sort((a, b) => score(b) - score(a))
 }

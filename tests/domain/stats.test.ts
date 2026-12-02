@@ -50,13 +50,13 @@ describe('computeStats', () => {
 
 describe('ranking', () => {
   const st = computeStats(s)
-  it('pokerWorst: mais negativo primeiro, omite zero', () => {
-    expect(ranking(st, 'pokerWorst').map((x) => x.playerId)).toEqual(['b', 'a'])
+  it('pokerWorst: só negativos; pokerBest omite negativos e zero', () => {
+    expect(ranking(st, 'pokerWorst').map((x) => x.playerId)).toEqual(['b'])
   })
   it('pokerBest e showdown', () => {
-    expect(ranking(st, 'pokerBest').map((x) => x.playerId)).toEqual(['a', 'b'])
-    expect(ranking(st, 'showdownBest').map((x) => x.playerId)).toEqual(['a', 'b'])
-    expect(ranking(st, 'showdownWorst').map((x) => x.playerId)).toEqual(['b', 'a'])
+    expect(ranking(st, 'pokerBest').map((x) => x.playerId)).toEqual(['a'])
+    expect(ranking(st, 'showdownBest').map((x) => x.playerId)).toEqual(['a'])
+    expect(ranking(st, 'showdownWorst').map((x) => x.playerId)).toEqual(['b'])
   })
   it('invested, attendances, dealerEarnings', () => {
     expect(ranking(st, 'invested')[0].playerId).toBe('b')
