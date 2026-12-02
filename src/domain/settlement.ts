@@ -75,6 +75,9 @@ const byAmountThenId = (a: { personId: Id; amount: number }, b: { personId: Id; 
 
 /** Guloso determinístico: ordena devedores e credores uma vez e casa os maiores. */
 export function minimizeTransfers(b: { personId: Id; total: number }[]): Omit<Transfer, 'paid'>[] {
+  if (b.reduce((sum, x) => sum + x.total, 0) !== 0) {
+    throw new Error('Os saldos não fecham em zero: não é possível calcular o acerto.')
+  }
   const debtors = b.filter((x) => x.total < 0).map((x) => ({ personId: x.personId, amount: -x.total })).sort(byAmountThenId)
   const creditors = b.filter((x) => x.total > 0).map((x) => ({ personId: x.personId, amount: x.total })).sort(byAmountThenId)
   const out: Omit<Transfer, 'paid'>[] = []

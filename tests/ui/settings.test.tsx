@@ -20,12 +20,59 @@ describe('Settings', () => {
     render(<Settings />)
     fireEvent.click(screen.getByRole('button', { name: 'Exportar backup' }))
 
-    expect(createURL).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(createURL).toHaveBeenCalledTimes(1))
     const blob = (createURL.mock.calls[0] as unknown as [Blob])[0]
     expect(JSON.parse(await blob.text()).players[0].name).toBe('Ana')
     expect(clicks).toHaveLength(1)
     expect(clicks[0].download).toMatch(/^jj-backup-\d{4}-\d{2}-\d{2}\.json$/)
-    expect(state.value.lastBackupAt).not.toBeNull()
+    await waitFor(() => expect(state.value.lastBackupAt).not.toBeNull())
+  })
+
+  it('exporta via navigator.share com arquivo quando suportado; só marca backup após compartilhar', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
+    const createURL = vi.fn(() => 'blob:fake')
+    Object.assign(URL, { createObjectURL: createURL, revokeObjectURL: vi.fn() })
+    render(<Settings />)
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar backup' }))
+    await waitFor(() => expect(state.value.lastBackupAt).not.toBeNull())
+    expect(share).toHaveBeenCalledTimes(1)
+    const files = (share.mock.calls[0][0] as { files: File[] }).files
+    expect(files[0].name).toMatch(/^jj-backup-.*\.json$/)
+    expect(createURL).not.toHaveBeenCalled()
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true })
+  })
+
+  it('compartilhamento cancelado (AbortError) não marca backup', async () => {
+    const share = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }))
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
+    render(<Settings />)
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar backup' }))
+    await waitFor(() => expect(share).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 10))
+    expect(state.value.lastBackupAt).toBeNull()
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true })
+  })
+
+  it('download revoga a URL só depois de um atraso', async () => {
+    vi.useFakeTimers()
+    try {
+      const revokeURL = vi.fn()
+      Object.assign(URL, { createObjectURL: () => 'blob:fake', revokeObjectURL: revokeURL })
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      render(<Settings />)
+      fireEvent.click(screen.getByRole('button', { name: 'Exportar backup' }))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(revokeURL).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(revokeURL).toHaveBeenCalledWith('blob:fake')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('importa um backup válido após confirmar', async () => {

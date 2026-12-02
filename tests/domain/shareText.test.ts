@@ -42,9 +42,14 @@ describe('buildShareText', () => {
     const { s, nid } = build()
     expect(buildShareText(closeNight(s, nid), nid)).toBe(expected)
   })
-  it('noite aberta usa prévia calculada', () => {
+  it('noite aberta e fechável usa prévia calculada, com aviso de prévia', () => {
     const { s, nid } = build()
-    expect(buildShareText(s, nid)).toBe(expected)
+    expect(buildShareText(s, nid)).toBe(`PRÉVIA — noite ainda não encerrada\n${expected}`)
+  })
+  it('noite aberta não fechável: lança em vez de gerar prévia que não fecha', () => {
+    const { s, nid, ids } = build()
+    expect(() => buildShareText(setFinalChips(s, nid, ids[0], 1), nid)).toThrow(/Fichas não batem/)
+    expect(() => buildShareText(setFinalChips(s, nid, ids[0], null), nid)).toThrow(/Falta lançar/)
   })
   it('sem transferências: Ninguém deve nada.', () => {
     let s = addPlayer(emptyState, 'Ana', '')
@@ -54,7 +59,7 @@ describe('buildShareText', () => {
     const nid = s.nights[0].id
     s = setFinalChips(setFinalChips(s, nid, a, 5000), nid, b, 5000)
     expect(buildShareText(s, nid)).toBe(
-      `JJ ♠ Poker 05/01\nSaldo:\nR$${NB}0,00 Ana\nR$${NB}0,00 Beto\n\nAcerto:\nNinguém deve nada.`,
+      `PRÉVIA — noite ainda não encerrada\nJJ ♠ Poker 05/01\nSaldo:\nR$${NB}0,00 Ana\nR$${NB}0,00 Beto\n\nAcerto:\nNinguém deve nada.`,
     )
   })
   it('showdown entra no saldo', () => {

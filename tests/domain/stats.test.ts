@@ -64,3 +64,15 @@ describe('ranking', () => {
     expect(ranking(st, 'dealerEarnings').map((x) => x.playerId)).toEqual(['a'])
   })
 })
+
+describe('quem só aparece no showdown', () => {
+  it('conta showdownResult, mas não presença', () => {
+    const nx = night({
+      id: 'nx', playerIds: ['a'], entries: [entry('a', 5000)], finalChips: { a: 5000 },
+      hands: [{ id: 'h', winnerId: 'a', losers: [{ playerId: 'c', cents: 1000 }] }],
+    })
+    const st = computeStats({ schemaVersion: 1, players, nights: [nx], lastBackupAt: null })
+    expect(st.find((x) => x.playerId === 'c')).toMatchObject({ showdownResult: -1000, attendances: 0, invested: 0, pokerResult: 0 })
+    expect(st.find((x) => x.playerId === 'a')).toMatchObject({ showdownResult: 1000, attendances: 1 })
+  })
+})

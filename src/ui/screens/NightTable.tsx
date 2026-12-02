@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { act, state } from '../../state/store'
-import { addEntry, addPlayerToNight, removeEntry } from '../../domain/night'
+import { addEntry, addPlayerToNight, removeEntry, updateEntry } from '../../domain/night'
 import { formatBRL } from '../../domain/money'
 import type { Id, Night } from '../../domain/types'
 import { BigButton } from '../components/BigButton'
@@ -54,6 +54,45 @@ function PlayerCard({ night, playerId, name, readOnly }: { night: Night; playerI
   )
 }
 
+function EntryRow({ night, entry, name, readOnly }: { night: Night; entry: Night['entries'][number]; name: string; readOnly: boolean }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState<number | null>(entry.cents)
+  const [kind, setKind] = useState(entry.kind)
+  const e = entry
+  return (
+    <li class="card stack">
+      <div class="row-between">
+        <span>{name} · {e.kind === 'buyin' ? 'buy-in' : 'rebuy'} · {formatBRL(e.cents)}</span>
+        {!readOnly && (
+          <div class="row">
+            <BigButton variant="secondary" label={`Editar lançamento de ${name} ${formatBRL(e.cents)}`}
+              onClick={() => { setValue(e.cents); setKind(e.kind); setEditing(!editing) }}>Editar</BigButton>
+            <BigButton variant="danger" label={`Excluir lançamento de ${name} ${formatBRL(e.cents)}`}
+              onClick={() => run((st) => removeEntry(st, night.id, e.id))}>Excluir</BigButton>
+          </div>
+        )}
+      </div>
+      {!readOnly && editing && (
+        <div class="row">
+          <select class="input" aria-label={`Tipo do lançamento de ${name}`} value={kind}
+            onChange={(ev) => setKind((ev.currentTarget as HTMLSelectElement).value as typeof kind)}>
+            <option value="buyin">buy-in</option>
+            <option value="rebuy">rebuy</option>
+          </select>
+          <MoneyInput label={`Novo valor do lançamento de ${name}`} value={value} onChange={setValue} />
+          <BigButton label={`Salvar lançamento de ${name}`} disabled={value === null || value <= 0}
+            onClick={() => {
+              if (value === null) return
+              const err = act((st) => updateEntry(st, night.id, e.id, { kind, cents: value }))
+              if (err) { toast(err); return }
+              setEditing(false)
+            }}>Salvar</BigButton>
+        </div>
+      )}
+    </li>
+  )
+}
+
 export function NightTable({ nightId }: { nightId: Id }) {
   const s = state.value
   const night = s.nights.find((n) => n.id === nightId)
@@ -83,7 +122,12 @@ export function NightTable({ nightId }: { nightId: Id }) {
       </ul>
 
       {!readOnly && (
-        <BigButton variant="secondary" disabled={!last} onClick={() => last && run((st) => removeEntry(st, night.id, last.id))}>
+        <BigButton variant="secondary" disabled={!last} onClick={() => {
+          if (!last) return
+          const what = `${nameOf(last.playerId)} · ${last.kind === 'buyin' ? 'buy-in' : 'rebuy'} · ${formatBRL(last.cents)}`
+          if (!window.confirm(`Desfazer o último lançamento? (${what})`)) return
+          run((st) => removeEntry(st, night.id, last.id))
+        }}>
           Desfazer último lançamento
         </BigButton>
       )}
@@ -95,13 +139,7 @@ export function NightTable({ nightId }: { nightId: Id }) {
         {showEntries && (
           <ul class="list">
             {[...night.entries].reverse().map((e) => (
-              <li key={e.id} class="card row-between">
-                <span>{nameOf(e.playerId)} · {e.kind === 'buyin' ? 'buy-in' : 'rebuy'} · {formatBRL(e.cents)}</span>
-                {!readOnly && (
-                  <BigButton variant="danger" label={`Excluir lançamento de ${nameOf(e.playerId)} ${formatBRL(e.cents)}`}
-                    onClick={() => run((st) => removeEntry(st, night.id, e.id))}>Excluir</BigButton>
-                )}
-              </li>
+              <EntryRow key={e.id} night={night} entry={e} name={nameOf(e.playerId)} readOnly={readOnly} />
             ))}
           </ul>
         )}

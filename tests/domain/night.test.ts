@@ -3,7 +3,7 @@ import { emptyState } from '../../src/domain/types'
 import type { AppState } from '../../src/domain/types'
 import {
   addEntry, addHand, addPlayer, addPlayerToNight, createNight, lastDefaults,
-  removeEntry, removeHand, reopenNight, setFinalChips, setPaid, updateHand, updatePlayer,
+  closeNight, removeEntry, removeHand, reopenNight, setFinalChips, setPaid, updateEntry, updateHand, updatePlayer,
 } from '../../src/domain/night'
 
 function withPlayers(...names: string[]): AppState {
@@ -152,6 +152,33 @@ describe('reopenNight / setPaid / lastDefaults', () => {
     const older = { ...s.nights[0], id: 'old', date: '2026-01-01', status: 'closed' as const, defaultBuyin: 1000, defaultRebuy: 1000 }
     expect(lastDefaults({ ...s, nights: [older, s.nights[0]] })).toEqual({ defaultBuyin: 5000, defaultRebuy: 3000 })
     expect(lastDefaults({ ...s, nights: [s.nights[0], older] })).toEqual({ defaultBuyin: 5000, defaultRebuy: 3000 })
+  })
+})
+
+describe('updateEntry', () => {
+  it('altera valor e tipo; rejeita cents inválido, id inexistente e noite encerrada', () => {
+    const { s, a, nid } = openNight()
+    const id = s.nights[0].entries.find((e) => e.playerId === a)!.id
+    const r = updateEntry(s, nid, id, { cents: 7000, kind: 'rebuy' })
+    expect(r.nights[0].entries.find((e) => e.id === id)).toMatchObject({ cents: 7000, kind: 'rebuy', playerId: a })
+    expect(updateEntry(s, nid, id, { cents: 1234 }).nights[0].entries[0]).toMatchObject({ cents: 1234, kind: 'buyin' })
+    for (const bad of [0, -1, 1.5]) expect(() => updateEntry(s, nid, id, { cents: bad })).toThrow(/maior que zero/)
+    expect(() => updateEntry(s, nid, 'nope', { cents: 100 })).toThrow(/não encontrado/)
+    const closed = { ...s, nights: [{ ...s.nights[0], status: 'closed' as const }] }
+    expect(() => updateEntry(closed, nid, id, { cents: 100 })).toThrow(/encerrada/i)
+  })
+})
+
+describe('closeNight com quem só aparece no showdown', () => {
+  it('entra nas transferências', () => {
+    const base = withPlayers('Ana', 'Beto', 'Zé')
+    const [a, b, z] = ids(base)
+    let s = createNight(base, { date: '2026-12-01', playerIds: [a, b], dealerId: null, defaultBuyin: 5000, defaultRebuy: 5000 })
+    const nid = s.nights[0].id
+    s = setFinalChips(setFinalChips(s, nid, a, 5000), nid, b, 5000)
+    s = addHand(s, nid, a, [{ playerId: z, cents: 2000 }])
+    const closed = closeNight(s, nid)
+    expect(closed.nights[0].transfers).toEqual([{ fromId: z, toId: a, cents: 2000, paid: false }])
   })
 })
 

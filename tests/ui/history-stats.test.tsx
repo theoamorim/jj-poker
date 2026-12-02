@@ -63,7 +63,7 @@ describe('Histórico e Estatísticas', () => {
     const dates = screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
     expect(dates[0]).toContain('01/12/2026')
     expect(dates[1]).toContain('01/11/2026')
-    expect(dates[1]).toContain('1 pendentes')
+    expect(dates[1]).toMatch(/1 pendente(?!s)/)
     fireEvent.click(screen.getByRole('button', { name: 'Reabrir para corrigir 01/12/2026' }))
     const n = state.value.nights.find((x) => x.date === '2026-12-01')!
     expect(n.status).toBe('open')

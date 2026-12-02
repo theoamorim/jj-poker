@@ -125,6 +125,24 @@ export function removeEntry(s: AppState, nightId: Id, entryId: Id): AppState {
   })
 }
 
+export function updateEntry(
+  s: AppState,
+  nightId: Id,
+  entryId: Id,
+  patch: { kind?: Entry['kind']; cents?: number },
+): AppState {
+  if (patch.cents !== undefined && !isPositiveInt(patch.cents)) throw new Error('O valor deve ser maior que zero.')
+  return editOpen(s, nightId, (n) => {
+    if (!n.entries.some((e) => e.id === entryId)) throw new Error('Lançamento não encontrado.')
+    return {
+      ...n,
+      entries: n.entries.map((e) =>
+        e.id === entryId ? { ...e, kind: patch.kind ?? e.kind, cents: patch.cents ?? e.cents } : e,
+      ),
+    }
+  })
+}
+
 export function setFinalChips(s: AppState, nightId: Id, personId: Id, cents: number | null): AppState {
   return editOpen(s, nightId, (n) => {
     if (!n.playerIds.includes(personId) && personId !== n.dealerId) {

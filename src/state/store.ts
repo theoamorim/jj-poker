@@ -28,12 +28,22 @@ export function flush(): Promise<void> {
   return pending
 }
 
+/** Pede armazenamento persistente para o navegador não descartar o histórico. Resultado e erros são ignorados. */
+function requestPersistentStorage(): void {
+  try {
+    void Promise.resolve(navigator.storage?.persist?.()).catch(() => {})
+  } catch {
+    // ignora
+  }
+}
+
 export async function initStore(): Promise<void> {
   try {
     state.value = await loadState()
     loaded = true
     loadError.value = null
     ready.value = true
+    requestPersistentStorage()
   } catch {
     loadError.value = 'Não foi possível carregar os dados do aparelho.'
   }

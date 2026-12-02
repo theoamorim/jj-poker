@@ -45,7 +45,7 @@ export function History() {
               </div>
               <div class="row-between">
                 <span>Total na mesa: {formatBRL(onTable(n))}</span>
-                {!closed ? <span class="muted">em andamento</span> : pending > 0 && <span>{pending} pendentes</span>}
+                {!closed ? <span class="muted">em andamento</span> : pending > 0 && <span>{pending} {pending === 1 ? 'pendente' : 'pendentes'}</span>}
               </div>
               <div class="row">
                 <BigButton variant="secondary" label={`Abrir noite ${fmtDate(n.date)}`}

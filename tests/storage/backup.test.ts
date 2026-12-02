@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { clear } from 'idb-keyval'
 import { exportBackup, parseBackup } from '../../src/storage/backup'
 import { emptyState, type AppState } from '../../src/domain/types'
@@ -17,6 +17,10 @@ const full: AppState = {
   lastBackupAt: null,
 }
 
+const bad = (_label: string, patch: Record<string, unknown>) => [
+  [JSON.stringify({ ...full, nights: [{ ...full.nights[0], ...patch }] })],
+]
+
 describe('backup', () => {
   it('ida e volta', () => {
     expect(parseBackup(exportBackup(full))).toEqual(full)
@@ -26,6 +30,15 @@ describe('backup', () => {
     [JSON.stringify({ ...full, schemaVersion: 2 })],
     [JSON.stringify({ ...full, players: [{ id: 1, name: 'x' }] })],
     [JSON.stringify({ ...full, nights: [{ id: 'n' }] })],
+    ...bad('entries cents negativo', { entries: [{ ...full.nights[0].entries[0], cents: -1 }] }),
+    ...bad('entries cents fracionário', { entries: [{ ...full.nights[0].entries[0], cents: 1.5 }] }),
+    ...bad('entries cents string', { entries: [{ ...full.nights[0].entries[0], cents: '50' }] }),
+    ...bad('loser cents negativo', { hands: [{ id: 'h', winnerId: 'a', losers: [{ playerId: 'b', cents: -5 }] }] }),
+    ...bad('transfer cents fracionário', { transfers: [{ fromId: 'a', toId: 'b', cents: 0.5, paid: false }] }),
+    ...bad('finalChips negativo', { finalChips: { a: -1 } }),
+    ...bad('finalChips fracionário', { finalChips: { a: 1.2 } }),
+    ...bad('defaultBuyin fracionário', { defaultBuyin: 50.5 }),
+    ...bad('defaultRebuy ausente', { defaultRebuy: undefined }),
   ])('rejeita %s', (t) => {
     expect(() => parseBackup(t)).toThrow('Arquivo de backup inválido')
   })
@@ -33,6 +46,15 @@ describe('backup', () => {
 
 describe('store', () => {
   beforeEach(async () => { await clear(); state.value = emptyState; await initStore() })
+
+  it('initStore pede armazenamento persistente e ignora erro', async () => {
+    const persist = vi.fn().mockRejectedValue(new Error('negado'))
+    Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+    await initStore()
+    expect(persist).toHaveBeenCalledTimes(1)
+    expect(ready.value).toBe(true)
+    Object.defineProperty(navigator, 'storage', { value: undefined, configurable: true })
+  })
 
   it('initStore carrega e marca ready', async () => {
     await initStore()

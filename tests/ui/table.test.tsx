@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { useState } from 'preact/hooks'
 import { NightTable } from '../../src/ui/screens/NightTable'
@@ -24,6 +24,7 @@ describe('NightTable', () => {
   afterEach(cleanup)
 
   it('rebuy de 1 toque soma ao jogador e à mesa; desfazer reverte', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<NightTable nightId={setup()} />)
     expect(total('Pedro')).toBe('R$ 50,00')
     expect(table()).toBe('R$ 100,00')
@@ -33,6 +34,26 @@ describe('NightTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Desfazer último lançamento' }))
     expect(total('Pedro')).toBe('R$ 50,00')
     expect(table()).toBe('R$ 100,00')
+  })
+
+  it('desfazer pede confirmação mostrando o lançamento; recusar mantém', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<NightTable nightId={setup()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer último lançamento' }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(norm(confirm.mock.calls[0][0] as string)).toContain('Ana · buy-in · R$ 50,00')
+    expect(table()).toBe('R$ 100,00')
+  })
+
+  it('edita valor e tipo de um lançamento', () => {
+    render(<NightTable nightId={setup()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver lançamentos' }))
+    fireEvent.click(screen.getByRole('button', { name: /Editar lançamento de Ana/ }))
+    fireEvent.input(screen.getByLabelText('Novo valor do lançamento de Ana'), { target: { value: '80' } })
+    fireEvent.change(screen.getByLabelText('Tipo do lançamento de Ana'), { target: { value: 'rebuy' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar lançamento de Ana' }))
+    expect(total('Ana')).toBe('R$ 80,00')
+    expect(state.value.nights[0].entries.find((e) => e.cents === 8000)?.kind).toBe('rebuy')
   })
 
   it('rebuy com valor diferente', () => {

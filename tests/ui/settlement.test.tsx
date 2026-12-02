@@ -62,6 +62,31 @@ describe('NightSettlement', () => {
     expect(screen.getByLabelText('Motivo').textContent).toContain('João')
   })
 
+  it('fichas faltando: Compartilhar desabilitado e sem prévia de transferências', () => {
+    const nid = setup(false)
+    const share = vi.fn()
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    render(<NightSettlement nightId={nid} />)
+    const btn = screen.getByRole('button', { name: 'Compartilhar' }) as HTMLButtonElement
+    expect(btn.disabled).toBe(true)
+    fireEvent.click(btn)
+    expect(share).not.toHaveBeenCalled()
+    expect(screen.queryByText('Prévia do acerto')).toBeNull()
+    expect(screen.queryByText('Ninguém deve nada.')).toBeNull()
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+  })
+
+  it('noite aberta fechável: texto compartilhado começa com aviso de prévia', async () => {
+    const nid = setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<NightSettlement nightId={nid} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Compartilhar' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalled())
+    expect(writeText.mock.calls[0][0].split('\n')[0]).toBe('PRÉVIA — noite ainda não encerrada')
+  })
+
   it('Compartilhar sem navigator.share copia texto e avisa; Copiar Pix usa clipboard', async () => {
     const nid = setup()
     const writeText = vi.fn().mockResolvedValue(undefined)

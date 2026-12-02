@@ -92,6 +92,9 @@ describe('chipCheck / canClose', () => {
 })
 
 describe('minimizeTransfers', () => {
+  it('lança quando os saldos não somam zero', () => {
+    expect(() => minimizeTransfers([{ personId: 'a', total: 100 }, { personId: 'b', total: -50 }])).toThrow(/zero/)
+  })
   it('ordem determinística do exemplo da spec', () => {
     expect(minimizeTransfers(computeBalances(specNight()))).toEqual([
       { fromId: 'rafa', toId: 'pedro', cents: 15000 },

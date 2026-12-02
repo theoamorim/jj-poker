@@ -16,17 +16,39 @@ function today(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-function download(): void {
-  const blob = new Blob([exportBackup(state.value)], { type: 'application/json' })
+async function exportFile(): Promise<void> {
+  const name = `jj-backup-${today()}.json`
+  const json = exportBackup(state.value)
+  // iOS standalone ignora <a download>: prefere a folha de compartilhamento quando aceita arquivos.
+  try {
+    const file = new File([json], name, { type: 'application/json' })
+    if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: name })
+        markBackupDone()
+      } catch (e) {
+        if ((e as Error)?.name !== 'AbortError') toast('Não foi possível exportar o backup.')
+      }
+      return
+    }
+  } catch {
+    // sem File/share: cai no download
+  }
+  download(json, name)
+  markBackupDone()
+}
+
+function download(json: string, name: string): void {
+  const blob = new Blob([json], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `jj-backup-${today()}.json`
+  a.download = name
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
-  markBackupDone()
+  // Revoga depois: revogar logo após o click pode cancelar o download em alguns navegadores.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 async function importFile(input: HTMLInputElement): Promise<void> {
@@ -56,7 +78,7 @@ export function Settings() {
       <section class="card stack" aria-label="Backup">
         <h2>Backup</h2>
         <p class="muted">Último backup: {fmtDateTime(state.value.lastBackupAt)}</p>
-        <BigButton onClick={download}>Exportar backup</BigButton>
+        <BigButton onClick={() => void exportFile()}>Exportar backup</BigButton>
         <label class="field">Importar backup
           <input class="input" type="file" accept="application/json,.json" aria-label="Importar backup"
             onChange={(e) => void importFile(e.currentTarget as HTMLInputElement)} />

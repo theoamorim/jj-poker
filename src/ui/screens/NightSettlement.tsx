@@ -26,8 +26,10 @@ export function NightSettlement({ nightId }: { nightId: Id }) {
   const nameOf = (id: Id) => names[id] ?? '?'
   const balances = computeBalances(night)
   const closed = night.status === 'closed'
-  const transfers = closed ? night.transfers : minimizeTransfers(balances)
   const check = canClose(night, names)
+  // Prévia só existe quando as fichas batem; senão os saldos não fecham em zero.
+  const showTransfers = closed || check.ok
+  const transfers = closed ? night.transfers : check.ok ? minimizeTransfers(balances) : []
 
   const close = () => {
     if (!window.confirm('Encerrar a noite? O acerto será gerado.')) return
@@ -39,7 +41,13 @@ export function NightSettlement({ nightId }: { nightId: Id }) {
     if (err) toast(err)
   }
   const share = async () => {
-    const text = buildShareText(state.value, night.id)
+    let text: string
+    try {
+      text = buildShareText(state.value, night.id)
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Não foi possível compartilhar.')
+      return
+    }
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ text })
@@ -69,8 +77,8 @@ export function NightSettlement({ nightId }: { nightId: Id }) {
         </tbody>
       </table>
 
-      <h2>{closed ? 'Acerto' : 'Prévia do acerto'}</h2>
-      {transfers.length === 0 && <p class="muted">Ninguém deve nada.</p>}
+      {showTransfers && <h2>{closed ? 'Acerto' : 'Prévia do acerto'}</h2>}
+      {showTransfers && transfers.length === 0 && <p class="muted">Ninguém deve nada.</p>}
       <ul class="list">
         {transfers.map((t, i) => {
           const pix = s.players.find((p) => p.id === t.toId)?.pix ?? ''
@@ -109,7 +117,7 @@ export function NightSettlement({ nightId }: { nightId: Id }) {
           <BigButton label="Encerrar noite" disabled={!check.ok} onClick={close}>Encerrar noite</BigButton>
         </>
       )}
-      <BigButton variant="secondary" label="Compartilhar" onClick={share}>Compartilhar</BigButton>
+      <BigButton variant="secondary" label="Compartilhar" disabled={!showTransfers} onClick={share}>Compartilhar</BigButton>
     </div>
   )
 }
