@@ -5,12 +5,23 @@ import { parseBackup } from '../storage/backup'
 
 export const state = signal<AppState>(emptyState)
 export const ready = signal(false)
+export const persistError = signal<string | null>(null)
+export const loadError = signal<string | null>(null)
+
+// Só grava depois de um load bem-sucedido: um load falho nunca sobrescreve o histórico.
+let loaded = false
 
 // Persistência fire-and-forget; `flush()` aguarda a última gravação (útil em testes).
 let pending: Promise<void> = Promise.resolve()
 
 function persist(s: AppState): void {
-  pending = pending.then(() => saveState(s)).catch(() => {})
+  if (!loaded) return
+  pending = pending
+    .then(() => saveState(s))
+    .then(() => { persistError.value = null })
+    .catch(() => {
+      persistError.value = 'Não foi possível salvar no aparelho. Faça um backup agora.'
+    })
 }
 
 export function flush(): Promise<void> {
@@ -18,8 +29,14 @@ export function flush(): Promise<void> {
 }
 
 export async function initStore(): Promise<void> {
-  state.value = await loadState()
-  ready.value = true
+  try {
+    state.value = await loadState()
+    loaded = true
+    loadError.value = null
+    ready.value = true
+  } catch {
+    loadError.value = 'Não foi possível carregar os dados do aparelho.'
+  }
 }
 
 function message(e: unknown): string {

@@ -32,7 +32,7 @@ describe('backup', () => {
 })
 
 describe('store', () => {
-  beforeEach(async () => { await clear(); state.value = emptyState })
+  beforeEach(async () => { await clear(); state.value = emptyState; await initStore() })
 
   it('initStore carrega e marca ready', async () => {
     await initStore()

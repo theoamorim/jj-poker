@@ -37,5 +37,5 @@ export function parseBackup(text: string): AppState {
   if (!playersOk || !nightsOk) throw new Error(INVALID)
   if (lastBackupAt !== null && lastBackupAt !== undefined && typeof lastBackupAt !== 'string')
     throw new Error(INVALID)
-  return data as unknown as AppState
+  return { ...(data as unknown as AppState), lastBackupAt: (lastBackupAt as string | null | undefined) ?? null }
 }
