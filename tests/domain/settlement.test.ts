@@ -165,7 +165,7 @@ describe('closeNight', () => {
   })
   it('falha em pt-BR quando canClose falha', () => {
     const { s, nid } = ready()
-    expect(() => closeNight(s, nid)).toThrow(/Falta lançar as fichas/)
+    expect(() => closeNight(s, nid)).toThrow(/Falta lançar as fichas de: Ana, Beto/)
     const s2 = setFinalChips(setFinalChips(s, nid, s.nights[0].playerIds[0], 1), nid, s.nights[0].playerIds[1], 1)
     expect(() => closeNight(s2, nid)).toThrow(/Fichas não batem/)
   })

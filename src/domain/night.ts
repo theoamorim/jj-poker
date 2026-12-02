@@ -178,7 +178,7 @@ export function removeHand(s: AppState, nightId: Id, handId: Id): AppState {
 export function closeNight(s: AppState, nightId: Id): AppState {
   const n = findNight(s, nightId)
   if (n.status !== 'open') throw new Error('A noite já está encerrada.')
-  const check = canClose(n)
+  const check = canClose(n, Object.fromEntries(s.players.map((p) => [p.id, p.name])))
   if (!check.ok) throw new Error(check.reason)
   const transfers = minimizeTransfers(computeBalances(n)).map((t) => ({ ...t, paid: false }))
   return replaceNight(s, { ...n, status: 'closed', transfers })
