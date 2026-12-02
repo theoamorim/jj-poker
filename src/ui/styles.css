@@ -55,3 +55,8 @@ h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--muted); }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .tab { min-height: var(--tap); font: inherit; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
 .tab-active { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.chipbar { position: sticky; bottom: 0; border-width: 2px; }
+.chipbar-ok { border-color: var(--accent); }
+.chipbar-ok [data-status] { color: var(--accent); }
+.chipbar-bad { border-color: var(--danger); }
+.chipbar-bad [data-status] { color: var(--danger); }

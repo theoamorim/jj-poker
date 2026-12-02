@@ -2,7 +2,9 @@ import { state } from '../../state/store'
 import { BigButton } from '../components/BigButton'
 import { navigate } from '../router'
 import { NightTable } from './NightTable'
-import { AcertoTab, FichasTab, ShowdownTab } from './NightPlaceholders'
+import { NightChips } from './NightChips'
+import { NightShowdown } from './NightShowdown'
+import { AcertoTab } from './NightPlaceholders'
 
 const TABS = [
   { key: 'mesa', label: 'Mesa' },
@@ -37,8 +39,8 @@ export function Night({ id, aba }: { id: string; aba: string | null }) {
         ))}
       </nav>
       {tab === 'mesa' && <NightTable nightId={id} />}
-      {tab === 'fichas' && <FichasTab nightId={id} />}
-      {tab === 'showdown' && <ShowdownTab nightId={id} />}
+      {tab === 'fichas' && <NightChips nightId={id} />}
+      {tab === 'showdown' && <NightShowdown nightId={id} />}
       {tab === 'acerto' && <AcertoTab nightId={id} />}
     </main>
   )
