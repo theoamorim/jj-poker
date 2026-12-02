@@ -6,6 +6,9 @@ import { Home } from './screens/Home'
 import { Players } from './screens/Players'
 import { NewNight } from './screens/NewNight'
 import { Night } from './screens/Night'
+import { History } from './screens/History'
+import { Stats } from './screens/Stats'
+import { PlayerStats } from './screens/PlayerStats'
 import { navigate, parseRoute, route } from './router'
 
 export { navigate }
@@ -31,9 +34,9 @@ const routes: RouteDef[] = [
   { pattern: 'jogadores', render: () => <Players /> },
   { pattern: 'nova-noite', render: () => <NewNight /> },
   { pattern: 'noite/:id', render: ({ params, query }) => <Night id={params[0]} aba={query.get('aba')} /> },
-  { pattern: 'historico', render: () => <Placeholder title="Histórico" /> },
-  { pattern: 'estatisticas', render: () => <Placeholder title="Estatísticas" /> },
-  { pattern: 'estatisticas/:playerId', render: () => <Placeholder title="Estatísticas" /> },
+  { pattern: 'historico', render: () => <History /> },
+  { pattern: 'estatisticas', render: () => <Stats /> },
+  { pattern: 'estatisticas/:playerId', render: ({ params }) => <PlayerStats playerId={params[0]} /> },
   { pattern: 'ajustes', render: () => <Placeholder title="Ajustes" /> },
 ]
 
