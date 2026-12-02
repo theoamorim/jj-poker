@@ -1,3 +1,4 @@
+import { canClose, computeBalances, minimizeTransfers } from './settlement'
 import type { AppState, Entry, Id, Night, Player, ShowdownHand } from './types'
 
 type Loser = { playerId: Id; cents: number }
@@ -174,7 +175,14 @@ export function removeHand(s: AppState, nightId: Id, handId: Id): AppState {
 }
 
 // --- encerramento ---
-// closeNight fica na Task 3 (depende de settlement.ts).
+export function closeNight(s: AppState, nightId: Id): AppState {
+  const n = findNight(s, nightId)
+  if (n.status !== 'open') throw new Error('A noite já está encerrada.')
+  const check = canClose(n)
+  if (!check.ok) throw new Error(check.reason)
+  const transfers = minimizeTransfers(computeBalances(n)).map((t) => ({ ...t, paid: false }))
+  return replaceNight(s, { ...n, status: 'closed', transfers })
+}
 
 export function reopenNight(s: AppState, nightId: Id): AppState {
   const n = findNight(s, nightId)
