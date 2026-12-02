@@ -1,3 +1,69 @@
+import type { ComponentChildren } from 'preact'
+import { loadError, persistError, ready } from '../state/store'
+import { BigButton } from './components/BigButton'
+import { ToastHost } from './components/Toast'
+import { Home } from './screens/Home'
+import { Players } from './screens/Players'
+import { navigate, parseRoute, route } from './router'
+
+export { navigate }
+
+function Placeholder({ title }: { title: string }) {
+  return (
+    <main class="screen">
+      <header class="topbar">
+        <BigButton variant="secondary" label="Voltar" onClick={() => navigate('/')}>←</BigButton>
+        <h1>{title}</h1>
+      </header>
+      <p class="muted">Em breve</p>
+    </main>
+  )
+}
+
+interface RouteCtx { params: string[]; query: URLSearchParams }
+interface RouteDef { pattern: string; render: (c: RouteCtx) => ComponentChildren }
+
+// Para adicionar uma tela: importe-a e troque o Placeholder da rota correspondente.
+const routes: RouteDef[] = [
+  { pattern: '', render: () => <Home /> },
+  { pattern: 'jogadores', render: () => <Players /> },
+  { pattern: 'nova-noite', render: () => <Placeholder title="Nova noite" /> },
+  { pattern: 'noite/:id', render: () => <Placeholder title="Noite" /> },
+  { pattern: 'historico', render: () => <Placeholder title="Histórico" /> },
+  { pattern: 'estatisticas', render: () => <Placeholder title="Estatísticas" /> },
+  { pattern: 'estatisticas/:playerId', render: () => <Placeholder title="Estatísticas" /> },
+  { pattern: 'ajustes', render: () => <Placeholder title="Ajustes" /> },
+]
+
+function match(segments: string[]): { def: RouteDef; params: string[] } | null {
+  for (const def of routes) {
+    const pat = def.pattern.split('/').filter(Boolean)
+    if (pat.length !== segments.length) continue
+    const params: string[] = []
+    const ok = pat.every((p, i) => {
+      if (p.startsWith(':')) { params.push(decodeURIComponent(segments[i])); return true }
+      return p === segments[i]
+    })
+    if (ok) return { def, params }
+  }
+  return null
+}
+
+function Screen() {
+  const { segments, query } = parseRoute(route.value)
+  const m = match(segments)
+  if (!m) return <Placeholder title="Página não encontrada" />
+  return <>{m.def.render({ params: m.params, query })}</>
+}
+
 export function App() {
-  return <h1>JJ ♠</h1>
+  if (loadError.value) return <main class="screen"><p class="error" role="alert">{loadError.value}</p></main>
+  if (!ready.value) return <main class="screen"><p class="muted">Carregando…</p></main>
+  return (
+    <>
+      {persistError.value && <div class="banner banner-error" role="alert">{persistError.value}</div>}
+      <Screen />
+      <ToastHost />
+    </>
+  )
 }
