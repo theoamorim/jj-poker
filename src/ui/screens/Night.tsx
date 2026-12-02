@@ -4,7 +4,7 @@ import { navigate } from '../router'
 import { NightTable } from './NightTable'
 import { NightChips } from './NightChips'
 import { NightShowdown } from './NightShowdown'
-import { AcertoTab } from './NightPlaceholders'
+import { NightSettlement } from './NightSettlement'
 
 const TABS = [
   { key: 'mesa', label: 'Mesa' },
@@ -41,7 +41,7 @@ export function Night({ id, aba }: { id: string; aba: string | null }) {
       {tab === 'mesa' && <NightTable nightId={id} />}
       {tab === 'fichas' && <NightChips nightId={id} />}
       {tab === 'showdown' && <NightShowdown nightId={id} />}
-      {tab === 'acerto' && <AcertoTab nightId={id} />}
+      {tab === 'acerto' && <NightSettlement nightId={id} />}
     </main>
   )
 }
