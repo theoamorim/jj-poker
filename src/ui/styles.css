@@ -52,3 +52,6 @@ h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--muted); }
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 448px; width: calc(100% - 32px);
   background: var(--danger); color: #fff; padding: 14px 16px; border-radius: var(--radius); z-index: 20;
 }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tab { min-height: var(--tap); font: inherit; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.tab-active { background: var(--accent); color: var(--accent-text); font-weight: 600; }

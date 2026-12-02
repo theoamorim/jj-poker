@@ -4,6 +4,8 @@ import { BigButton } from './components/BigButton'
 import { ToastHost } from './components/Toast'
 import { Home } from './screens/Home'
 import { Players } from './screens/Players'
+import { NewNight } from './screens/NewNight'
+import { Night } from './screens/Night'
 import { navigate, parseRoute, route } from './router'
 
 export { navigate }
@@ -27,8 +29,8 @@ interface RouteDef { pattern: string; render: (c: RouteCtx) => ComponentChildren
 const routes: RouteDef[] = [
   { pattern: '', render: () => <Home /> },
   { pattern: 'jogadores', render: () => <Players /> },
-  { pattern: 'nova-noite', render: () => <Placeholder title="Nova noite" /> },
-  { pattern: 'noite/:id', render: () => <Placeholder title="Noite" /> },
+  { pattern: 'nova-noite', render: () => <NewNight /> },
+  { pattern: 'noite/:id', render: ({ params, query }) => <Night id={params[0]} aba={query.get('aba')} /> },
   { pattern: 'historico', render: () => <Placeholder title="Histórico" /> },
   { pattern: 'estatisticas', render: () => <Placeholder title="Estatísticas" /> },
   { pattern: 'estatisticas/:playerId', render: () => <Placeholder title="Estatísticas" /> },
