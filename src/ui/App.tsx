@@ -9,6 +9,7 @@ import { Night } from './screens/Night'
 import { History } from './screens/History'
 import { Stats } from './screens/Stats'
 import { PlayerStats } from './screens/PlayerStats'
+import { Settings } from './screens/Settings'
 import { navigate, parseRoute, route } from './router'
 
 export { navigate }
@@ -37,7 +38,7 @@ const routes: RouteDef[] = [
   { pattern: 'historico', render: () => <History /> },
   { pattern: 'estatisticas', render: () => <Stats /> },
   { pattern: 'estatisticas/:playerId', render: ({ params }) => <PlayerStats playerId={params[0]} /> },
-  { pattern: 'ajustes', render: () => <Placeholder title="Ajustes" /> },
+  { pattern: 'ajustes', render: () => <Settings /> },
 ]
 
 function match(segments: string[]): { def: RouteDef; params: string[] } | null {
