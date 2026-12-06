@@ -229,3 +229,28 @@ export function lastDefaults(s: AppState): { defaultBuyin: number; defaultRebuy:
     ? { defaultBuyin: latest.defaultBuyin, defaultRebuy: latest.defaultRebuy }
     : { defaultBuyin: 5000, defaultRebuy: 5000 }
 }
+
+/** Remove a noite por completo (aberta ou encerrada). Irreversível: a UI confirma antes. */
+export function deleteNight(s: AppState, nightId: Id): AppState {
+  findNight(s, nightId)
+  return { ...s, nights: s.nights.filter((n) => n.id !== nightId) }
+}
+
+/** Define, troca ou remove (null) o dealer de uma noite aberta. As fichas do dealer anterior são descartadas. */
+export function setDealer(s: AppState, nightId: Id, dealerId: Id | null): AppState {
+  return editOpen(s, nightId, (n) => {
+    if (dealerId !== null) {
+      if (n.playerIds.includes(dealerId)) throw new Error('O dealer não pode ser jogador da mesa na mesma noite.')
+      if (!s.players.some((p) => p.id === dealerId)) throw new Error('Jogador não encontrado.')
+    }
+    const finalChips = { ...n.finalChips }
+    if (n.dealerId !== null && n.dealerId !== dealerId) delete finalChips[n.dealerId]
+    return { ...n, dealerId, finalChips }
+  })
+}
+
+/** Altera o valor padrão do rebuy (botão de 1 toque) da noite aberta. Lançamentos já feitos não mudam. */
+export function setDefaultRebuy(s: AppState, nightId: Id, cents: number): AppState {
+  if (!isPositiveInt(cents)) throw new Error('O valor deve ser maior que zero.')
+  return editOpen(s, nightId, (n) => ({ ...n, defaultRebuy: cents }))
+}

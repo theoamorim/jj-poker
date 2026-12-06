@@ -57,13 +57,14 @@ export function NewNight() {
         <PlayerPicker players={active.filter((p) => p.id !== dealerId)} selected={selected} onToggle={toggle} allowAdd />
       </section>
 
-      <label class="field">Dealer (opcional)
-        <select class="input" value={dealerId ?? ''}
-          onChange={(e) => setDealerId((e.currentTarget as HTMLSelectElement).value || null)}>
-          <option value="">Sem dealer</option>
-          {active.filter((p) => !selected.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </label>
+      <section aria-label="Dealer">
+        <h2>Dealer (opcional)</h2>
+        <p class="muted">Quem dá as cartas e recebe gorjetas em fichas. Não faz buy-in.</p>
+        <PlayerPicker players={active.filter((p) => !selected.includes(p.id))}
+          selected={dealerId ? [dealerId] : []}
+          onToggle={(id) => setDealerId((cur) => (cur === id ? null : id))}
+          allowAdd addLabel="+ novo dealer" nameLabel="Nome do novo dealer" />
+      </section>
 
       <div class="grid">
         <label class="field">Buy-in

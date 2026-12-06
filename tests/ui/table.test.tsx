@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/preact'
 import { useState } from 'preact/hooks'
 import { NightTable } from '../../src/ui/screens/NightTable'
 import { NewNight } from '../../src/ui/screens/NewNight'
@@ -97,17 +97,30 @@ describe('NewNight', () => {
 
   it('dealer e jogador são mutuamente exclusivos', () => {
     render(<NewNight />)
-    fireEvent.click(screen.getByLabelText('Pedro'))
-    const dealer = screen.getByLabelText('Dealer (opcional)') as HTMLSelectElement
-    expect(Array.from(dealer.options).map((o) => o.text)).toEqual(['Sem dealer', 'Ana'])
-    fireEvent.change(dealer, { target: { value: state.value.players[1].id } })
-    expect(screen.queryByLabelText('Ana')).toBeNull()
+    const players = within(screen.getByRole('region', { name: 'Jogadores' }))
+    const dealer = within(screen.getByRole('region', { name: 'Dealer' }))
+    fireEvent.click(players.getByLabelText('Pedro'))
+    expect(dealer.queryByLabelText('Pedro')).toBeNull()
+    fireEvent.click(dealer.getByLabelText('Ana'))
+    expect(players.queryByLabelText('Ana')).toBeNull()
+  })
+
+  it('cadastra um novo dealer direto na criação da noite', () => {
+    render(<NewNight />)
+    const players = within(screen.getByRole('region', { name: 'Jogadores' }))
+    fireEvent.click(players.getByLabelText('Pedro'))
+    fireEvent.click(screen.getByRole('button', { name: '+ novo dealer' }))
+    fireEvent.input(screen.getByLabelText('Nome do novo dealer'), { target: { value: 'Zé' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Criar noite' }))
+    const ze = state.value.players.find((p) => p.name === 'Zé')!
+    expect(state.value.nights[0].dealerId).toBe(ze.id)
   })
 
   it('cria noite com padrões pré-preenchidos', () => {
     render(<NewNight />)
     expect((screen.getByLabelText('Buy-in') as HTMLInputElement).value).toBe('50,00')
-    fireEvent.click(screen.getByLabelText('Pedro'))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Jogadores' })).getByLabelText('Pedro'))
     fireEvent.click(screen.getByRole('button', { name: 'Criar noite' }))
     expect(state.value.nights).toHaveLength(1)
     expect(location.hash).toContain(`/noite/${state.value.nights[0].id}?aba=mesa`)

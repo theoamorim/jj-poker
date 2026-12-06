@@ -10,9 +10,13 @@ interface Props {
   onToggle: (id: Id) => void
   /** Mostra "+ novo jogador" inline; o novo jogador entra já selecionado. */
   allowAdd?: boolean
+  /** Texto do botão de cadastro rápido (padrão "+ novo jogador"). */
+  addLabel?: string
+  /** Rótulo do campo de nome no cadastro rápido (padrão "Nome do novo jogador"). */
+  nameLabel?: string
 }
 
-export function PlayerPicker({ players, selected, onToggle, allowAdd }: Props) {
+export function PlayerPicker({ players, selected, onToggle, allowAdd, addLabel = '+ novo jogador', nameLabel = 'Nome do novo jogador' }: Props) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -43,16 +47,16 @@ export function PlayerPicker({ players, selected, onToggle, allowAdd }: Props) {
       </ul>
       {allowAdd && (adding ? (
         <div class="stack">
-          <input class="input" aria-label="Nome do novo jogador" value={name}
+          <input class="input" aria-label={nameLabel} value={name}
             onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
           {error && <p class="error" role="alert">{error}</p>}
           <div class="row">
-            <BigButton onClick={submit}>Adicionar jogador</BigButton>
+            <BigButton onClick={submit}>Adicionar</BigButton>
             <BigButton variant="secondary" onClick={() => { setAdding(false); setName(''); setError(null) }}>Cancelar</BigButton>
           </div>
         </div>
       ) : (
-        <BigButton variant="secondary" onClick={() => setAdding(true)}>+ novo jogador</BigButton>
+        <BigButton variant="secondary" onClick={() => setAdding(true)}>{addLabel}</BigButton>
       ))}
     </div>
   )

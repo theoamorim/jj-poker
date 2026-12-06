@@ -1,4 +1,6 @@
-import { state } from '../../state/store'
+import { act, state } from '../../state/store'
+import { deleteNight } from '../../domain/night'
+import { toast } from '../components/Toast'
 import { BigButton } from '../components/BigButton'
 import { navigate } from '../router'
 import { NightTable } from './NightTable'
@@ -42,6 +44,13 @@ export function Night({ id, aba }: { id: string; aba: string | null }) {
       {tab === 'fichas' && <NightChips nightId={id} />}
       {tab === 'showdown' && <NightShowdown nightId={id} />}
       {tab === 'acerto' && <NightSettlement nightId={id} />}
+      <BigButton variant="danger" onClick={() => {
+        const d = night.date.split('-').reverse().join('/')
+        if (!window.confirm(`Excluir a noite de ${d}? Apaga lançamentos, fichas, showdown e acerto. Não dá para desfazer.`)) return
+        const err = act((st) => deleteNight(st, id))
+        if (err) { toast(err); return }
+        navigate('/')
+      }}>Excluir noite</BigButton>
     </main>
   )
 }

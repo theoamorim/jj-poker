@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { act, state } from '../../state/store'
-import { addEntry, addPlayerToNight, removeEntry, updateEntry } from '../../domain/night'
+import { addEntry, addPlayerToNight, removeEntry, setDealer, setDefaultRebuy, updateEntry } from '../../domain/night'
 import { formatBRL } from '../../domain/money'
 import type { Id, Night } from '../../domain/types'
 import { BigButton } from '../components/BigButton'
@@ -32,9 +32,9 @@ function PlayerCard({ night, playerId, name, readOnly }: { night: Night; playerI
       {!readOnly && (
         <div class="row">
           <BigButton label={`+ Rebuy ${name}`} onClick={() => run((s) => addEntry(s, night.id, playerId, 'rebuy', night.defaultRebuy))}>
-            + Rebuy
+            + Rebuy {formatBRL(night.defaultRebuy)}
           </BigButton>
-          <BigButton variant="secondary" label={`Valor diferente ${name}`} onClick={() => setCustom(!custom)}>R$</BigButton>
+          <BigButton variant="secondary" label={`Valor diferente ${name}`} onClick={() => setCustom(!custom)}>Outro valor</BigButton>
         </div>
       )}
       {!readOnly && custom && (
@@ -115,6 +115,9 @@ export function NightTable({ nightId }: { nightId: Id }) {
 
       {readOnly && <p class="muted">Noite encerrada: somente leitura.</p>}
 
+      <DealerCard night={night} readOnly={readOnly} />
+      {!readOnly && <DefaultRebuyCard night={night} />}
+
       <ul class="list">
         {night.playerIds.map((id) => (
           <PlayerCard key={id} night={night} playerId={id} name={nameOf(id)} readOnly={readOnly} />
@@ -155,5 +158,71 @@ export function NightTable({ nightId }: { nightId: Id }) {
         <BigButton variant="secondary" onClick={() => setAdding(true)}>+ Jogador atrasado</BigButton>
       ))}
     </div>
+  )
+}
+
+function DealerCard({ night, readOnly }: { night: Night; readOnly: boolean }) {
+  const s = state.value
+  const [open, setOpen] = useState(false)
+  const dealer = night.dealerId ? s.players.find((p) => p.id === night.dealerId) : undefined
+  const candidates = s.players.filter((p) => !p.archived && !night.playerIds.includes(p.id))
+  return (
+    <section class="card stack" aria-label="Dealer da noite">
+      <div class="row-between">
+        <span><span class="muted">Dealer: </span><strong>{dealer ? dealer.name : 'sem dealer'}</strong></span>
+        {!readOnly && (
+          <BigButton variant="secondary" onClick={() => setOpen(!open)}>
+            {open ? 'Fechar' : dealer ? 'Trocar dealer' : 'Definir dealer'}
+          </BigButton>
+        )}
+      </div>
+      {!readOnly && open && (
+        <div class="stack">
+          <PlayerPicker players={candidates} selected={night.dealerId ? [night.dealerId] : []}
+            allowAdd addLabel="+ novo dealer" nameLabel="Nome do novo dealer"
+            onToggle={(id) => {
+              const next = id === night.dealerId ? null : id
+              if (night.dealerId && night.finalChips[night.dealerId] !== undefined && next !== night.dealerId
+                && !window.confirm('As fichas lançadas para o dealer atual serão apagadas. Continuar?')) return
+              run((st) => setDealer(st, night.id, next))
+              setOpen(false)
+            }} />
+          {dealer && (
+            <BigButton variant="danger" onClick={() => {
+              if (night.finalChips[dealer.id] !== undefined
+                && !window.confirm('As fichas lançadas para o dealer serão apagadas. Continuar?')) return
+              run((st) => setDealer(st, night.id, null))
+              setOpen(false)
+            }}>Remover dealer</BigButton>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function DefaultRebuyCard({ night }: { night: Night }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState<number | null>(night.defaultRebuy)
+  return (
+    <section class="card stack" aria-label="Rebuy padrão">
+      <div class="row-between">
+        <span><span class="muted">Rebuy padrão: </span><strong>{formatBRL(night.defaultRebuy)}</strong></span>
+        <BigButton variant="secondary" onClick={() => { setValue(night.defaultRebuy); setEditing(!editing) }}>
+          {editing ? 'Fechar' : 'Alterar'}
+        </BigButton>
+      </div>
+      {editing && (
+        <div class="row">
+          <MoneyInput label="Novo rebuy padrão" value={value} onChange={setValue} />
+          <BigButton disabled={value === null || value <= 0} onClick={() => {
+            if (value === null) return
+            const err = act((st) => setDefaultRebuy(st, night.id, value))
+            if (err) { toast(err); return }
+            setEditing(false)
+          }}>Salvar</BigButton>
+        </div>
+      )}
+    </section>
   )
 }

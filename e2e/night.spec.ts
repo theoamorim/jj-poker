@@ -23,9 +23,9 @@ test('uma noite completa, do cadastro ao acerto, persiste após recarregar', asy
 
   await page.getByRole('button', { name: 'Nova noite' }).click()
   for (const name of ['Ana', 'Beto', 'Caio']) {
-    await page.getByRole('checkbox', { name }).check()
+    await page.getByRole('region', { name: 'Jogadores' }).getByRole('checkbox', { name }).check()
   }
-  await page.getByLabel('Dealer (opcional)').selectOption({ label: 'Dani' })
+  await page.getByRole('region', { name: 'Dealer' }).getByRole('checkbox', { name: 'Dani' }).check()
   await page.getByRole('button', { name: 'Criar noite' }).click()
 
   // Mesa: 3 buy-ins de 50 + 1 rebuy de 50 = 200

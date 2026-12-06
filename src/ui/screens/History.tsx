@@ -1,5 +1,5 @@
 import { act, state } from '../../state/store'
-import { reopenNight } from '../../domain/night'
+import { deleteNight, reopenNight } from '../../domain/night'
 import { formatBRL } from '../../domain/money'
 import type { Night } from '../../domain/types'
 import { BigButton } from '../components/BigButton'
@@ -26,6 +26,12 @@ export function History() {
     navigate(`/noite/${id}?aba=mesa`)
   }
 
+  const remove = (id: string, date: string) => {
+    if (!window.confirm(`Excluir a noite de ${fmtDate(date)}? Apaga lançamentos, fichas, showdown e acerto. Não dá para desfazer.`)) return
+    const err = act((st) => deleteNight(st, id))
+    if (err) toast(err)
+  }
+
   return (
     <main class="screen">
       <header class="topbar">
@@ -50,6 +56,8 @@ export function History() {
               <div class="row">
                 <BigButton variant="secondary" label={`Abrir noite ${fmtDate(n.date)}`}
                   onClick={() => navigate(`/noite/${n.id}?aba=acerto`)}>Abrir</BigButton>
+                <BigButton variant="danger" label={`Excluir noite ${fmtDate(n.date)}`}
+                  onClick={() => remove(n.id, n.date)}>Excluir</BigButton>
                 {closed && (
                   <BigButton variant="secondary" label={`Reabrir para corrigir ${fmtDate(n.date)}`}
                     onClick={() => reopen(n.id)}>Reabrir para corrigir</BigButton>
